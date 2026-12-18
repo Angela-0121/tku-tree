@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>淡江校園樹木大調查 - 樹木紀錄介面與說明圖</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 圖標庫 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter & Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .star-rating input[type="radio"] {
+            display: none;
+        }
+        .star-rating label {
+            font-size: 2rem;
+            color: #d1d5db;
+            cursor: pointer;
+            transition: color 0.2s ease, transform 0.1s ease;
+        }
+        .star-rating label:hover,
+        .star-rating label:hover ~ label,
+        .star-rating input[type="radio"]:checked ~ label {
+            color: #f59e0b;
+        }
+        /* Custom scrollbar for JSON output */
+        pre::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        pre::-webkit-scrollbar-thumb {
+            background-color: #4b5563;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 pb-12">
+
+    <!-- Header / 頂部導航區域 -->
+    <header class="bg-emerald-700 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-tree text-2xl text-emerald-300"></i>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">淡江校園樹木大調查</h1>
+                    <p class="text-xs text-emerald-200">TKU Campus Tree Survey & Map System</p>
+                </div>
+            </div>
+            <span class="bg-emerald-800 text-emerald-100 text-xs px-2.5 py-1 rounded-full border border-emerald-600 hidden sm:inline-block">
+                <i class="fa-solid fa-mobile-screen-button mr-1"></i> 行動紀錄系統 Prototype
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-5xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- 左側/上方：系統架構與POST說明圖 (System Architecture Diagram) -->
+        <section class="lg:col-span-5 space-y-6">
+
+            <!-- 介面說明與 POST/JSON 資料流視圖 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex items-center justify-between mb-4 border-b pb-3">
+                    <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-diagram-project text-emerald-600"></i>
+                        系統傳送介面與 JSON 說明圖
+                    </h2>
+                    <span class="text-xs bg-slate-100 text-slate-600 font-mono px-2 py-0.5 rounded">POST /api/trees</span>
+                </div>
+
+                <!-- 視覺化傳送說明圖 (Diagram) -->
+                <div class="bg-slate-900 rounded-xl p-4 text-white text-xs mb-4">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="font-bold text-emerald-400 flex items-center gap-1">
+                            <i class="fa-solid fa-mobile-button"></i> 前端網頁 (Client)
+                        </span>
+                        <div class="flex items-center gap-1 text-slate-400">
+                            <span>HTTP POST</span>
+                            <i class="fa-solid fa-arrow-right animate-pulse text-emerald-400"></i>
+                        </div>
+                        <span class="font-bold text-sky-400 flex items-center gap-1">
+                            <i class="fa-solid fa-server"></i> 後端伺服器 (Server)
+                        </span>
+                    </div>
+
+                    <!-- 資料串流示意圖 -->
+                    <div class="bg-slate-800/80 p-3 rounded-lg border border-slate-700 space-y-2">
+                        <div class="flex justify-between text-[11px] text-slate-300">
+                            <span>自動抓取項目：</span>
+                            <span class="text-emerald-400">GPS 定位 + 即時時間</span>
+                        </div>
+                        <div class="flex justify-between text-[11px] text-slate-300">
+                            <span>手動填寫項目：</span>
+                            <span class="text-amber-400">地點 + 物種 + 5星健康度</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 數據調試/JSON即時預覽區 -->
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-xs font-semibold text-slate-600 flex items-center gap-1">
+                            <i class="fa-solid fa-code text-slate-400"></i> POST 傳輸 payload (JSON 預覽)
+                        </label>
+                        <span id="jsonStatus" class="text-[10px] bg-emerald-100 text-emerald-700 font-medium px-2 py-0.5 rounded">狀態：等待送出</span>
+                    </div>
+                    <pre id="jsonPreview" class="bg-slate-950 text-emerald-400 font-mono text-xs p-3 rounded-xl overflow-x-auto border border-slate-800 leading-relaxed shadow-inner">
+{
+  "timestamp": "點擊提交時瞬間擷取",
+  "gps": {
+    "latitude": "定位中...",
+    "longitude": "定位中...",
+    "accuracy": "尚未取得"
+  },
+  "campus_location": "尚未選擇",
+  "tree_species": "尚未輸入",
+  "health_rating": 5,
+  "health_desc": "良好 (預設)",
+  "environment": "無備註"
+}
+                    </pre>
+                </div>
+            </div>
+
+            <!-- GPS 自動定位狀態顯示卡片 -->
+            <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200">
+                <div class="flex items-start justify-between">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-lg shadow-md">
+                            <i class="fa-solid fa-location-crosshairs animate-spin" id="gpsIcon"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-sm text-emerald-900">手機 GPS 自動定位狀態</h3>
+                            <p id="gpsStatusText" class="text-xs text-emerald-700">網頁載入中，自動啟動 GPS...</p>
+                        </div>
+                    </div>
+                    <button id="retryGpsBtn" type="button" class="text-xs bg-white text-emerald-700 hover:bg-emerald-100 border border-emerald-300 px-2.5 py-1.5 rounded-lg transition font-medium flex items-center gap-1 shadow-sm">
+                        <i class="fa-solid fa-rotate-right"></i> 重新定位
+                    </button>
+                </div>
+                <div class="mt-3 grid grid-cols-2 gap-2 text-xs bg-white/80 p-2.5 rounded-xl border border-emerald-100 font-mono">
+                    <div><span class="text-slate-500">緯度 (Lat):</span> <span id="latDisplay" class="font-semibold text-slate-800">讀取中...</span></div>
+                    <div><span class="text-slate-500">經度 (Lng):</span> <span id="lngDisplay" class="font-semibold text-slate-800">讀取中...</span></div>
+                </div>
+            </div>
+
+            <!-- 計畫書重點備忘卡片 -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm text-xs space-y-2">
+                <h4 class="font-bold text-slate-700 flex items-center gap-1.5 border-b pb-2">
+                    <i class="fa-solid fa-clipboard-list text-emerald-600"></i> 依據《校園樹木大調查企劃書》範疇
+                </h4>
+                <ul class="list-disc list-inside text-slate-600 space-y-1 pl-1">
+                    <li>培養同學觀察淡江校園生態環境。</li>
+                    <li>結合手機、GPS 自動定位與數位表單。</li>
+                    <li>記錄地點、物種、照片與<b>5星樹木健康度</b>。</li>
+                </ul>
+            </div>
+
+        </section>
+
+        <!-- 右側/下方：主要樹木紀錄表單 (Record Form) -->
+        <section class="lg:col-span-7">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-pen-to-square text-emerald-600"></i>
+                        淡江樹木調查填報表單
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">請填寫以下資訊，完成校園樹木數據採集。</p>
+                </div>
+
+                <form id="treeRecordForm" class="space-y-6">
+
+                    <!-- 1. 淡江校園地點 (Manual / Select) -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+                            <i class="fa-solid fa-map-location-dot text-emerald-600"></i>
+                            1. 淡江校園地點 <span class="text-red-500">*</span>
+                        </label>
+                        
+                        <!-- 快捷選擇按鈕 -->
+                        <div class="flex flex-wrap gap-2 mb-2">
+                            <span class="text-xs text-slate-500 self-center">快捷選擇:</span>
+                            <button type="button" onclick="selectLocation('牧羊草坪')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">牧羊草坪</button>
+                            <button type="button" onclick="selectLocation('宮燈大道')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">宮燈大道</button>
+                            <button type="button" onclick="selectLocation('五虎崗')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">五虎崗</button>
+                            <button type="button" onclick="selectLocation('克難坡')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">克難坡</button>
+                            <button type="button" onclick="selectLocation('福園')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">福園</button>
+                        </div>
+
+                        <input type="text" id="campusLocation" required placeholder="例如：宮燈大道左側第 3 棵、工學大樓前草坪" 
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm">
+                    </div>
+
+                    <!-- 2. 樹木物種 (Manual / Select) -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+                            <i class="fa-solid fa-leaf text-emerald-600"></i>
+                            2. 樹木物種 / 名稱 <span class="text-red-500">*</span>
+                        </label>
+                        
+                        <!-- 常見樹種按鈕 -->
+                        <div class="flex flex-wrap gap-2 mb-2">
+                            <span class="text-xs text-slate-500 self-center">常見樹種:</span>
+                            <button type="button" onclick="selectSpecies('榕樹')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">榕樹</button>
+                            <button type="button" onclick="selectSpecies('樟樹')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">樟樹</button>
+                            <button type="button" onclick="selectSpecies('大王椰子')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">大王椰子</button>
+                            <button type="button" onclick="selectSpecies('阿勃勒')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">阿勃勒</button>
+                            <button type="button" onclick="selectSpecies('楓香')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">楓香</button>
+                        </div>
+
+                        <input type="text" id="treeSpecies" required placeholder="例如：樟樹、榕樹，如不確定可填寫未知" 
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm">
+                    </div>
+
+                    <!-- 3. 強調：樹木健康程度 (5顆星評分) -->
+                    <div class="bg-amber-50/60 p-4 rounded-2xl border border-amber-200/70">
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-star text-amber-500"></i>
+                                3. 樹木健康程度狀態 (五星評級) <span class="text-red-500">*</span>
+                            </label>
+                            <span id="starRatingLabel" class="text-sm font-bold text-amber-700 bg-amber-100 px-3 py-0.5 rounded-full border border-amber-300">
+                                5 星 - 非常健康
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-3">請依樹幹、樹葉密實度與是否有病蟲害進行評估。</p>
+
+                        <!-- 五星評分控制器 (由右至左 Flex 反向以實作純 CSS Hover 連向) -->
+                        <div class="flex items-center justify-center bg-white py-3 rounded-xl border border-amber-100 shadow-inner">
+                            <div class="star-rating flex flex-row-reverse gap-2">
+                                <input type="radio" id="star5" name="health_rating" value="5" checked onclick="updateRatingText(5, '非常健康 (葉茂枝繁、無病蟲害)')">
+                                <label for="star5" title="5星 - 非常健康"><i class="fa-solid fa-star"></i></label>
+
+                                <input type="radio" id="star4" name="health_rating" value="4" onclick="updateRatingText(4, '良好 (狀況穩定、局部少量落葉)')">
+                                <label for="star4" title="4星 - 良好"><i class="fa-solid fa-star"></i></label>
+
+                                <input type="radio" id="star3" name="health_rating" value="3" onclick="updateRatingText(3, '普通 (中度落葉或枝條枯萎)')">
+                                <label for="star3" title="3星 - 普通"><i class="fa-solid fa-star"></i></label>
+
+                                <input type="radio" id="star2" name="health_rating" value="2" onclick="updateRatingText(2, '較差 (嚴重枯黃、明顯病蟲害)')">
+                                <label for="star2" title="2星 - 較差"><i class="fa-solid fa-star"></i></label>
+
+                                <input type="radio" id="star1" name="health_rating" value="1" onclick="updateRatingText(1, '極差/瀕枯 (嚴重損毀、枯死風險)')">
+                                <label for="star1" title="1星 - 極差"><i class="fa-solid fa-star"></i></label>
+                            </div>
+                        </div>
+                        <div id="healthDetail" class="text-xs text-center text-slate-600 mt-2 font-medium">
+                            評語：葉茂枝繁、無病蟲害
+                        </div>
+                    </div>
+
+                    <!-- 4. 樹木環境與備忘 (Optional) -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+                            <i class="fa-solid fa-tree-city text-emerald-600"></i>
+                            4. 周遭環境與觀察紀錄
+                        </label>
+                        <textarea id="environmentDesc" rows="2" placeholder="例如：位於柏油路旁草坪、樹蔭下有座椅、周遭花圃..." 
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm"></textarea>
+                    </div>
+
+                    <!-- 5. 提示區：時間與GPS自動處理說明 -->
+                    <div class="text-xs bg-slate-50 border border-slate-200 p-3 rounded-xl text-slate-500 space-y-1">
+                        <div class="flex items-center gap-1 text-slate-700 font-semibold">
+                            <i class="fa-solid fa-bolt text-amber-500"></i> 自動抓取機制：
+                        </div>
+                        <p>1. <b>GPS 定位：</b> 網頁開啟時已於背景啟動。</p>
+                        <p>2. <b>日期時間：</b> 按下「送出調查資料」按鈕的瞬間自動記錄精準時間 stamp。</p>
+                    </div>
+
+                    <!-- 提交按鈕 -->
+                    <button type="submit" id="submitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg hover:shadow-emerald-200/50 transition duration-200 flex items-center justify-center gap-2 text-base">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        送出調查資料 (發送 POST)
+                    </button>
+
+                    <!-- Excel / CSV 匯出與紀錄管理區 -->
+                    <div class="pt-4 border-t border-slate-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-excel text-emerald-600 text-sm"></i>
+                                已收集紀錄：<span id="recordCount" class="text-emerald-700 text-sm font-mono">0</span> 筆
+                            </span>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="exportToExcelCSV()" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-solid fa-download"></i> 匯出成 Excel (.csv)
+                                </button>
+                                <button type="button" onclick="clearLocalRecords()" class="text-xs bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-200 px-2.5 py-1.5 rounded-lg transition" title="清空暫存紀錄">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-500">
+                            💡 每次點擊「送出調查資料」除了顯示 JSON 傳送外，也會自動存進本地暫存清單，可隨時一鍵下載成 Excel 檔案（中文不亂碼）。
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- 成功送出的 Modal 彈出視窗 -->
+    <div id="successModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border border-slate-100 transform transition-all">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">傳送成功 (POST Success)</h3>
+            <p class="text-xs text-slate-600 mb-4">調查資料已順利封裝為 JSON 並傳送！當下時間與 GPS 座標已自動寫入。</p>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-left text-xs space-y-1 font-mono text-slate-700 mb-5">
+                <p><b>時間:</b> <span id="modalTime"></span></p>
+                <p><b>地點:</b> <span id="modalLoc"></span></p>
+                <p><b>物種:</b> <span id="modalSpecies"></span></p>
+                <p><b>健康度:</b> <span id="modalStars"></span></p>
+            </div>
+            <button onclick="closeModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm transition">
+                確定並進行下一筆紀錄
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript 邏輯與 API 處理 -->
+    <script>
+        // 若要直接連線雲端 Google 試算表 (Excel)，請將 Google Apps Script 部署後的網址貼在下方引號內
+        const GOOGLE_SHEET_API_URL = ""; // 例如: "https://script.google.com/macros/s/AKfycbx.../exec"
+
+        // 本地暫存所有調查紀錄（支援匯出 Excel / CSV）
+        let treeRecords = JSON.parse(localStorage.getItem('tku_tree_records') || '[]');
+
+        // 全域變數儲存當前 GPS
+        let currentGps = {
+            latitude: null,
+            longitude: null,
+            accuracy: null,
+            status: 'initializing'
+        };
+        // 儲存 watchPosition 的追蹤 ID，方便重新定位時清除
+        let gpsWatchId = null;
+
+        // 更新已收集紀錄筆數顯示
+        function updateRecordCount() {
+            const countEl = document.getElementById('recordCount');
+            if (countEl) {
+                countEl.innerText = treeRecords.length;
+            }
+        }
+
+        // 頁面載入時自動啟動手機 GPS 定位
+        window.addEventListener('DOMContentLoaded', () => {
+            initGPS();
+            updateJsonPreview();
+            updateRecordCount();
+
+            // 為輸入欄位綁定即時更新 JSON 預覽事件
+            document.getElementById('campusLocation').addEventListener('input', updateJsonPreview);
+            document.getElementById('treeSpecies').addEventListener('input', updateJsonPreview);
+            document.getElementById('environmentDesc').addEventListener('input', updateJsonPreview);
+        });
+
+        // 初始化 GPS 定位功能 (使用 watchPosition 持續追蹤手機即時位置)
+        function initGPS() {
+            const gpsStatusText = document.getElementById('gpsStatusText');
+            const gpsIcon = document.getElementById('gpsIcon');
+            const latDisplay = document.getElementById('latDisplay');
+            const lngDisplay = document.getElementById('lngDisplay');
+
+            gpsStatusText.innerText = '正在偵測手機 GPS 即時定位...';
+            gpsIcon.classList.add('animate-spin');
+
+            if (navigator.geolocation) {
+                // 若已有正在運行的定位追蹤，先清除避免重複
+                if (gpsWatchId !== null) {
+                    navigator.geolocation.clearWatch(gpsWatchId);
+                }
+
+                // 改用 watchPosition：使用者拿著手機在校園走動時會自動更新座標與精確度
+                gpsWatchId = navigator.geolocation.watchPosition(
+                    (position) => {
+                        currentGps.latitude = Number(position.coords.latitude.toFixed(6));
+                        currentGps.longitude = Number(position.coords.longitude.toFixed(6));
+                        currentGps.accuracy = `${position.coords.accuracy.toFixed(1)}m`;
+                        currentGps.status = 'success';
+
+                        latDisplay.innerText = currentGps.latitude;
+                        lngDisplay.innerText = currentGps.longitude;
+                        gpsStatusText.innerText = `即時定位中 (精確度: ${currentGps.accuracy})`;
+                        gpsIcon.classList.remove('animate-spin');
+                        updateJsonPreview();
+                    },
+                    (error) => {
+                        currentGps.status = 'error';
+                        gpsIcon.classList.remove('animate-spin');
+                        latDisplay.innerText = '無法取得';
+                        lngDisplay.innerText = '無法取得';
+
+                        let msg = '定位失敗，請確認手機已開啟 GPS 定位';
+                        if (error.code === error.PERMISSION_DENIED) {
+                            msg = '請允許瀏覽器存取您的位置權限';
+                        } else if (error.code === error.POSITION_UNAVAILABLE) {
+                            msg = '無法取得位置資訊（建議移至戶外空曠處）';
+                        } else if (error.code === error.TIMEOUT) {
+                            msg = '定位請求逾時，請點擊「重新定位」';
+                        }
+                        gpsStatusText.innerText = msg;
+                        updateJsonPreview();
+                    },
+                    {
+                        enableHighAccuracy: true, // 強制優先使用手機硬體 GPS 高精準度定位
+                        timeout: 15000,
+                        maximumAge: 0 // 不使用快取位置，永遠取得最新座標
+                    }
+                );
+            } else {
+                gpsIcon.classList.remove('animate-spin');
+                gpsStatusText.innerText = '您的手機瀏覽器不支援 GPS 定位';
+                currentGps.status = 'unsupported';
+            }
+        }
+
+        // 重新定位按鈕
+        document.getElementById('retryGpsBtn').addEventListener('click', () => {
+            initGPS();
+        });
+
+        // 快捷選擇地點
+        function selectLocation(name) {
+            document.getElementById('campusLocation').value = name;
+            updateJsonPreview();
+        }
+
+        // 快捷選擇樹種
+        function selectSpecies(name) {
+            document.getElementById('treeSpecies').value = name;
+            updateJsonPreview();
+        }
+
+        // 更新星級健康度的文字敘述
+        function updateRatingText(rating, desc) {
+            const label = document.getElementById('starRatingLabel');
+            const detail = document.getElementById('healthDetail');
+            
+            label.innerText = `${rating} 星 - ${desc.split(' ')[0]}`;
+            detail.innerText = `評語：${desc.split('(')[1]?.replace(')', '') || desc}`;
+            
+            updateJsonPreview();
+        }
+
+        // 取得當前星級
+        function getSelectedRating() {
+            const selected = document.querySelector('input[name="health_rating"]:checked');
+            return selected ? parseInt(selected.value) : 5;
+        }
+
+        // 格式化日期時間 ISO & 本地顯示
+        function getCurrentFormattedTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+        }
+
+        // 即時產生 JSON preview，模擬 post 發送前的結構
+        function buildPayload(instantTime = null) {
+            const rating = getSelectedRating();
+            const ratingDescs = {
+                5: "非常健康",
+                4: "良好",
+                3: "普通",
+                2: "較差",
+                1: "極差/瀕枯"
+            };
+
+            return {
+                timestamp: instantTime || "點擊提交時瞬間抓取",
+                gps: {
+                    latitude: currentGps.latitude || "定位中...",
+                    longitude: currentGps.longitude || "定位中...",
+                    accuracy: currentGps.accuracy || "未知"
+                },
+                campus_location: document.getElementById('campusLocation').value || "尚未輸入",
+                tree_species: document.getElementById('treeSpecies').value || "尚未輸入",
+                health_rating: rating,
+                health_status: ratingDescs[rating],
+                environment_note: document.getElementById('environmentDesc').value || "無備註"
+            };
+        }
+
+        // 更新 JSON 視圖
+        function updateJsonPreview() {
+            const payload = buildPayload();
+            document.getElementById('jsonPreview').textContent = JSON.stringify(payload, null, 2);
+        }
+
+        // 表單提交事件 (瞬間抓取時間並發送 POST)
+        document.getElementById('treeRecordForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // 1. 瞬間抓取當下精準時間
+            const captureTime = getCurrentFormattedTime();
+            
+            // 2. 建立最終傳送之 JSON Payload
+            const finalPayload = buildPayload(captureTime);
+
+            // 3. 更新左側 JSON 視圖並顯示傳送狀態
+            document.getElementById('jsonPreview').textContent = JSON.stringify(finalPayload, null, 2);
+            const statusTag = document.getElementById('jsonStatus');
+            statusTag.className = 'text-[10px] bg-sky-100 text-sky-700 font-medium px-2 py-0.5 rounded animate-pulse';
+            statusTag.innerText = '狀態：POST 發送中...';
+
+            // 4. 儲存至本地紀錄清單（供匯出 Excel / CSV）
+            treeRecords.push(finalPayload);
+            localStorage.setItem('tku_tree_records', JSON.stringify(treeRecords));
+            updateRecordCount();
+
+            // 5. 若有填寫 GOOGLE_SHEET_API_URL，則真正發送 POST 至 Google 試算表
+            if (GOOGLE_SHEET_API_URL) {
+                fetch(GOOGLE_SHEET_API_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // 避免 Google Apps Script CORS 阻擋
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(finalPayload)
+                }).catch(err => console.error('Google 試算表寫入失敗:', err));
+            }
+
+            setTimeout(() => {
+                statusTag.className = 'text-[10px] bg-emerald-100 text-emerald-700 font-medium px-2 py-0.5 rounded';
+                statusTag.innerText = GOOGLE_SHEET_API_URL ? '狀態：已送出至雲端試算表 & 暫存' : '狀態：200 OK (已暫存可匯出 Excel)';
+
+                // 填入 Modal 資訊
+                document.getElementById('modalTime').innerText = captureTime;
+                document.getElementById('modalLoc').innerText = finalPayload.campus_location;
+                document.getElementById('modalSpecies').innerText = finalPayload.tree_species;
+                document.getElementById('modalStars').innerText = '★'.repeat(finalPayload.health_rating) + ` (${finalPayload.health_status})`;
+                
+                // 顯示彈窗
+                document.getElementById('successModal').classList.remove('hidden');
+            }, 500);
+        });
+
+        // 關閉 Modal 並重置表單以便進行下一筆紀錄
+        function closeModal() {
+            document.getElementById('successModal').classList.add('hidden');
+            document.getElementById('treeRecordForm').reset();
+            updateRatingText(5, '非常健康 (葉茂枝繁、無病蟲害)');
+            updateJsonPreview();
+        }
+
+        // 匯出為 Excel 可直接開啟的 CSV 檔案 (含 UTF-8 BOM 解決中文亂碼)
+        function exportToExcelCSV() {
+            if (treeRecords.length === 0) {
+                const statusTag = document.getElementById('jsonStatus');
+                statusTag.className = 'text-[10px] bg-amber-100 text-amber-700 font-medium px-2 py-0.5 rounded';
+                statusTag.innerText = '狀態：目前尚無紀錄可匯出';
+                return;
+            }
+
+            // Excel 欄位標題
+            const headers = ['調查時間', '緯度(Latitude)', '經度(Longitude)', '定位精確度', '淡江校園地點', '樹木物種', '健康星等(1-5)', '健康狀態', '周遭環境備註'];
+            const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+            const rows = treeRecords.map(item => [
+                escapeCSV(item.timestamp),
+                escapeCSV(item.gps?.latitude),
+                escapeCSV(item.gps?.longitude),
+                escapeCSV(item.gps?.accuracy),
+                escapeCSV(item.campus_location),
+                escapeCSV(item.tree_species),
+                escapeCSV(item.health_rating),
+                escapeCSV(item.health_status),
+                escapeCSV(item.environment_note)
+            ].join(','));
+
+            // 加入 \uFEFF (UTF-8 BOM)，讓 Microsoft Excel 打開中文不亂碼
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            const dateStr = new Date().toISOString().slice(0, 10);
+            link.download = `淡江校園樹木調查紀錄_${dateStr}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // 清空本地暫存紀錄
+        function clearLocalRecords() {
+            if (treeRecords.length === 0) return;
+            treeRecords = [];
+            localStorage.removeItem('tku_tree_records');
+            updateRecordCount();
+            const statusTag = document.getElementById('jsonStatus');
+            statusTag.className = 'text-[10px] bg-slate-100 text-slate-600 font-medium px-2 py-0.5 rounded';
+            statusTag.innerText = '狀態：暫存紀錄已清空';
+        }
+    </script>
+</body>
+</html>
