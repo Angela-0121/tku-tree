@@ -38,13 +38,19 @@
             background-color: #4b5563;
             border-radius: 3px;
         }
+        .nav-btn.active {
+            background-color: #ffffff;
+            color: #047857;
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        }
     </style>
 </head>
 <body class="bg-slate-100 min-h-screen text-slate-800 pb-12">
 
     <!-- Header / 頂部導航區域 -->
     <header class="bg-emerald-700 text-white shadow-lg sticky top-0 z-50">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
             <div class="flex items-center space-x-3">
                 <i class="fa-solid fa-tree text-2xl text-emerald-300"></i>
                 <div>
@@ -52,14 +58,23 @@
                     <p class="text-xs text-emerald-200">TKU Campus Tree Survey & Map System</p>
                 </div>
             </div>
-            <span class="bg-emerald-800 text-emerald-100 text-xs px-2.5 py-1 rounded-full border border-emerald-600 hidden sm:inline-block">
-                <i class="fa-solid fa-mobile-screen-button mr-1"></i> 行動紀錄系統 Prototype
-            </span>
+
+            <!-- 分頁切換導覽 -->
+            <nav class="flex items-center gap-2 bg-emerald-800/80 p-1 rounded-xl border border-emerald-600">
+                <button type="button" id="tabSurvey" onclick="switchPage('survey')" class="nav-btn active text-xs sm:text-sm px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <span>紀錄介面</span>
+                </button>
+                <button type="button" id="tabBlog" onclick="switchPage('blog')" class="nav-btn text-emerald-100 hover:text-white text-xs sm:text-sm px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-blog"></i>
+                    <span>樹木部落格</span>
+                </button>
+            </nav>
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="max-w-5xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- 第一頁：Main Container (樹木紀錄系統) -->
+    <main id="surveyPage" class="max-w-5xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- 左側/上方：系統架構與POST說明圖 (System Architecture Diagram) -->
         <section class="lg:col-span-5 space-y-6">
@@ -183,7 +198,7 @@
                             <i class="fa-solid fa-map-location-dot text-emerald-600"></i>
                             1. 淡江校園地點 <span class="text-red-500">*</span>
                         </label>
-                        
+
                         <!-- 快捷選擇按鈕 -->
                         <div class="flex flex-wrap gap-2 mb-2">
                             <span class="text-xs text-slate-500 self-center">快捷選擇:</span>
@@ -194,7 +209,7 @@
                             <button type="button" onclick="selectLocation('福園')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">福園</button>
                         </div>
 
-                        <input type="text" id="campusLocation" required placeholder="例如：宮燈大道左側第 3 棵、工學大樓前草坪" 
+                        <input type="text" id="campusLocation" required placeholder="例如：宮燈大道左側第 3 棵、工學大樓前草坪"
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm">
                     </div>
 
@@ -204,7 +219,7 @@
                             <i class="fa-solid fa-leaf text-emerald-600"></i>
                             2. 樹木物種 / 名稱 <span class="text-red-500">*</span>
                         </label>
-                        
+
                         <!-- 常見樹種按鈕 -->
                         <div class="flex flex-wrap gap-2 mb-2">
                             <span class="text-xs text-slate-500 self-center">常見樹種:</span>
@@ -215,7 +230,7 @@
                             <button type="button" onclick="selectSpecies('楓香')" class="text-xs bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 px-2.5 py-1 rounded-full border border-slate-200 transition">楓香</button>
                         </div>
 
-                        <input type="text" id="treeSpecies" required placeholder="例如：樟樹、榕樹，如不確定可填寫未知" 
+                        <input type="text" id="treeSpecies" required placeholder="例如：樟樹、榕樹，如不確定可填寫未知"
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm">
                     </div>
 
@@ -232,7 +247,7 @@
                         </div>
                         <p class="text-xs text-slate-500 mb-3">請依樹幹、樹葉密實度與是否有病蟲害進行評估。</p>
 
-                        <!-- 五星評分控制器 (由右至左 Flex 反向以實作純 CSS Hover 連向) -->
+                        <!-- 五星評分控制器 -->
                         <div class="flex items-center justify-center bg-white py-3 rounded-xl border border-amber-100 shadow-inner">
                             <div class="star-rating flex flex-row-reverse gap-2">
                                 <input type="radio" id="star5" name="health_rating" value="5" checked onclick="updateRatingText(5, '非常健康 (葉茂枝繁、無病蟲害)')">
@@ -262,7 +277,7 @@
                             <i class="fa-solid fa-tree-city text-emerald-600"></i>
                             4. 周遭環境與觀察紀錄
                         </label>
-                        <textarea id="environmentDesc" rows="2" placeholder="例如：位於柏油路旁草坪、樹蔭下有座椅、周遭花圃..." 
+                        <textarea id="environmentDesc" rows="2" placeholder="例如：位於柏油路旁草坪、樹蔭下有座椅、周遭花圃..."
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm"></textarea>
                     </div>
 
@@ -306,6 +321,51 @@
         </section>
     </main>
 
+    <!-- 第二頁：樹木部落格 (Padlet 整合頁) -->
+    <main id="blogPage" class="max-w-5xl mx-auto px-4 py-6 hidden space-y-6">
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b pb-4 mb-5">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-blog text-emerald-600"></i>
+                        淡江校園樹木部落格（Padlet 分享牆）
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                        瀏覽同學們上傳的校園樹木照片、觀察筆記與補充留言。
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="switchPage('survey')" class="text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>回到紀錄介面</span>
+                    </button>
+                    <a href="https://padlet.com/ariel20060429/padlet-s025wvht8t4ses3apf51" target="_blank" rel="noopener noreferrer"
+                       class="text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-up-right-from-square"></i>
+                        <span>在新分頁開啟 Padlet</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Padlet 嵌入區塊 -->
+            <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-inner">
+                <iframe
+                    src="https://padlet.com/embed/s025wvht8t4ses3apf51"
+                    frameborder="0"
+                    allow="camera;microphone;geolocation"
+                    class="w-full h-[680px] block"
+                    loading="lazy"
+                    title="淡江校園樹木部落格 Padlet">
+                </iframe>
+            </div>
+
+            <div class="mt-4 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                <span>💡 若因瀏覽器或 Padlet 隱私設定無法直接顯示內嵌牆，請點右上角「在新分頁開啟 Padlet」。</span>
+                <span class="font-mono text-slate-400">#tku-tree-blog</span>
+            </div>
+        </section>
+    </main>
+
     <!-- 成功送出的 Modal 彈出視窗 -->
     <div id="successModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
         <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border border-slate-100 transform transition-all">
@@ -344,6 +404,33 @@
         // 儲存 watchPosition 的追蹤 ID，方便重新定位時清除
         let gpsWatchId = null;
 
+        // 分頁切換功能（支援網址 #blog 直接開啟第二頁）
+        function switchPage(pageName) {
+            const surveyPage = document.getElementById('surveyPage');
+            const blogPage = document.getElementById('blogPage');
+            const tabSurvey = document.getElementById('tabSurvey');
+            const tabBlog = document.getElementById('tabBlog');
+
+            if (pageName === 'blog') {
+                surveyPage.classList.add('hidden');
+                blogPage.classList.remove('hidden');
+                tabBlog.classList.add('active');
+                tabBlog.classList.remove('text-emerald-100');
+                tabSurvey.classList.remove('active');
+                tabSurvey.classList.add('text-emerald-100');
+                history.replaceState(null, '', '#blog');
+            } else {
+                blogPage.classList.add('hidden');
+                surveyPage.classList.remove('hidden');
+                tabSurvey.classList.add('active');
+                tabSurvey.classList.remove('text-emerald-100');
+                tabBlog.classList.remove('active');
+                tabBlog.classList.add('text-emerald-100');
+                history.replaceState(null, '', '#survey');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
         // 更新已收集紀錄筆數顯示
         function updateRecordCount() {
             const countEl = document.getElementById('recordCount');
@@ -354,6 +441,10 @@
 
         // 頁面載入時自動啟動手機 GPS 定位
         window.addEventListener('DOMContentLoaded', () => {
+            if (window.location.hash === '#blog') {
+                switchPage('blog');
+            }
+
             initGPS();
             updateJsonPreview();
             updateRecordCount();
@@ -375,12 +466,10 @@
             gpsIcon.classList.add('animate-spin');
 
             if (navigator.geolocation) {
-                // 若已有正在運行的定位追蹤，先清除避免重複
                 if (gpsWatchId !== null) {
                     navigator.geolocation.clearWatch(gpsWatchId);
                 }
 
-                // 改用 watchPosition：使用者拿著手機在校園走動時會自動更新座標與精確度
                 gpsWatchId = navigator.geolocation.watchPosition(
                     (position) => {
                         currentGps.latitude = Number(position.coords.latitude.toFixed(6));
@@ -412,9 +501,9 @@
                         updateJsonPreview();
                     },
                     {
-                        enableHighAccuracy: true, // 強制優先使用手機硬體 GPS 高精準度定位
+                        enableHighAccuracy: true,
                         timeout: 15000,
-                        maximumAge: 0 // 不使用快取位置，永遠取得最新座標
+                        maximumAge: 0
                     }
                 );
             } else {
@@ -445,10 +534,10 @@
         function updateRatingText(rating, desc) {
             const label = document.getElementById('starRatingLabel');
             const detail = document.getElementById('healthDetail');
-            
+
             label.innerText = `${rating} 星 - ${desc.split(' ')[0]}`;
             detail.innerText = `評語：${desc.split('(')[1]?.replace(')', '') || desc}`;
-            
+
             updateJsonPreview();
         }
 
@@ -470,7 +559,7 @@
             return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
         }
 
-        // 即時產生 JSON preview，模擬 post 發送前的結構
+        // 即時產生 JSON preview
         function buildPayload(instantTime = null) {
             const rating = getSelectedRating();
             const ratingDescs = {
@@ -502,32 +591,26 @@
             document.getElementById('jsonPreview').textContent = JSON.stringify(payload, null, 2);
         }
 
-        // 表單提交事件 (瞬間抓取時間並發送 POST)
+        // 表單提交事件
         document.getElementById('treeRecordForm').addEventListener('submit', function(e) {
             e.preventDefault();
 
-            // 1. 瞬間抓取當下精準時間
             const captureTime = getCurrentFormattedTime();
-            
-            // 2. 建立最終傳送之 JSON Payload
             const finalPayload = buildPayload(captureTime);
 
-            // 3. 更新左側 JSON 視圖並顯示傳送狀態
             document.getElementById('jsonPreview').textContent = JSON.stringify(finalPayload, null, 2);
             const statusTag = document.getElementById('jsonStatus');
             statusTag.className = 'text-[10px] bg-sky-100 text-sky-700 font-medium px-2 py-0.5 rounded animate-pulse';
             statusTag.innerText = '狀態：POST 發送中...';
 
-            // 4. 儲存至本地紀錄清單（供匯出 Excel / CSV）
             treeRecords.push(finalPayload);
             localStorage.setItem('tku_tree_records', JSON.stringify(treeRecords));
             updateRecordCount();
 
-            // 5. 若有填寫 GOOGLE_SHEET_API_URL，則真正發送 POST 至 Google 試算表
             if (GOOGLE_SHEET_API_URL) {
                 fetch(GOOGLE_SHEET_API_URL, {
                     method: 'POST',
-                    mode: 'no-cors', // 避免 Google Apps Script CORS 阻擋
+                    mode: 'no-cors',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(finalPayload)
                 }).catch(err => console.error('Google 試算表寫入失敗:', err));
@@ -537,18 +620,16 @@
                 statusTag.className = 'text-[10px] bg-emerald-100 text-emerald-700 font-medium px-2 py-0.5 rounded';
                 statusTag.innerText = GOOGLE_SHEET_API_URL ? '狀態：已送出至雲端試算表 & 暫存' : '狀態：200 OK (已暫存可匯出 Excel)';
 
-                // 填入 Modal 資訊
                 document.getElementById('modalTime').innerText = captureTime;
                 document.getElementById('modalLoc').innerText = finalPayload.campus_location;
                 document.getElementById('modalSpecies').innerText = finalPayload.tree_species;
                 document.getElementById('modalStars').innerText = '★'.repeat(finalPayload.health_rating) + ` (${finalPayload.health_status})`;
-                
-                // 顯示彈窗
+
                 document.getElementById('successModal').classList.remove('hidden');
             }, 500);
         });
 
-        // 關閉 Modal 並重置表單以便進行下一筆紀錄
+        // 關閉 Modal 並重置表單
         function closeModal() {
             document.getElementById('successModal').classList.add('hidden');
             document.getElementById('treeRecordForm').reset();
@@ -556,7 +637,7 @@
             updateJsonPreview();
         }
 
-        // 匯出為 Excel 可直接開啟的 CSV 檔案 (含 UTF-8 BOM 解決中文亂碼)
+        // 匯出為 Excel 可直接開啟的 CSV 檔案
         function exportToExcelCSV() {
             if (treeRecords.length === 0) {
                 const statusTag = document.getElementById('jsonStatus');
@@ -565,7 +646,6 @@
                 return;
             }
 
-            // Excel 欄位標題
             const headers = ['調查時間', '緯度(Latitude)', '經度(Longitude)', '定位精確度', '淡江校園地點', '樹木物種', '健康星等(1-5)', '健康狀態', '周遭環境備註'];
             const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
 
@@ -581,7 +661,6 @@
                 escapeCSV(item.environment_note)
             ].join(','));
 
-            // 加入 \uFEFF (UTF-8 BOM)，讓 Microsoft Excel 打開中文不亂碼
             const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
